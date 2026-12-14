@@ -3,6 +3,10 @@
 
 # rehype-github-alerts
 
+> [!IMPORTANT]  
+> **A beta of version 5 is available**, please help test it: `npm i rehype-github-alerts@beta --save-exact`  
+> Read the [release notes](https://github.com/chrisweb/rehype-github-alerts/releases/tag/5.0.0-beta.0) to see what changed and the [migration chapter](https://github.com/chrisweb/rehype-github-alerts/blob/beta/README.md#migrating-from-v4-to-v5) to find out if it affects your project.
+
 ## Introduction
 
 rehype plugin to create alerts (admonitions/callouts), mimicking the way alerts get rendered on github.com (based on this [GitHub community "Alerts" discussion](https://github.com/orgs/community/discussions/16925)), currently 5 types of alerts are supported:
