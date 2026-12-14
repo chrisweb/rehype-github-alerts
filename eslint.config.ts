@@ -1,5 +1,6 @@
 import eslintPlugin from '@eslint/js'
-import tseslint, { configs as tseslintConfigs } from 'typescript-eslint'
+import { defineConfig } from 'eslint/config'
+import { configs as tseslintConfigs } from 'typescript-eslint'
 import stylisticPlugin from '@stylistic/eslint-plugin'
 
 // currently an mts file until I find types
@@ -25,7 +26,7 @@ const ignoresConfig = [
     },
 ]
 
-const tseslintConfig = tseslint.config(
+const tseslintConfig = defineConfig(
     {
         name: 'custom/typescript-eslint/recommended',
         files: ['**/*.ts'],
@@ -36,7 +37,7 @@ const tseslintConfig = tseslint.config(
         languageOptions: {
             parserOptions: {
                 projectService: true,
-                tsconfigRootDir: import.meta.url,
+                tsconfigRootDir: import.meta.dirname,
                 warnOnUnsupportedTypeScriptVersion: true,
             },
         },

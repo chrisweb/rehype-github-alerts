@@ -5,5 +5,8 @@
     ],
     "exclude": [
         "eslint.config.ts"
-    ]
+    ],
+    "compilerOptions": {
+        "rootDir": "./src"
+    }
 }
