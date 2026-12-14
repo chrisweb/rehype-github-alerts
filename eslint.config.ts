@@ -1,32 +1,26 @@
 import eslintPlugin from '@eslint/js'
-import { defineConfig } from 'eslint/config'
+import { defineConfig, globalIgnores } from 'eslint/config'
 import { configs as tseslintConfigs } from 'typescript-eslint'
 import stylisticPlugin from '@stylistic/eslint-plugin'
 
-// currently an mts file until I find types
-// for all imported packages
-
-const eslintConfig = [
+export default defineConfig(
+    globalIgnores([
+        'coverage/',
+        'dist/',
+        'examples/',
+    ]),
+    {
+        name: 'custom/linter-options',
+        linterOptions: {
+            reportUnusedDisableDirectives: 'error',
+            reportUnusedInlineConfigs: 'error',
+        },
+    },
     {
         name: 'custom/eslint/recommended',
-        files: ['**/*.ts'],
+        files: ['**/*.ts', '**/*.js'],
         ...eslintPlugin.configs.recommended,
     },
-]
-
-const ignoresConfig = [
-    {
-        name: 'custom/eslint/ignores',
-        // the global ignores must be in it's own config object
-        ignores: [
-            'dist/',
-            'examples/',
-            'test/',
-        ]
-    },
-]
-
-const tseslintConfig = defineConfig(
     {
         name: 'custom/typescript-eslint/recommended',
         files: ['**/*.ts'],
@@ -55,19 +49,24 @@ const tseslintConfig = defineConfig(
         },
     },
     {
-        // disable type-aware linting on JS files
-        // only needed if you use TypeChecked rules
-        files: ['**/*.mjs'],
-        ...tseslintConfigs.disableTypeChecked,
-        name: 'custom/typescript-eslint/disable-type-checked',
+        // the tests are javascript files that run in node.js
+        name: 'custom/tests',
+        files: ['test/**/*.js'],
+        languageOptions: {
+            globals: {
+                structuredClone: 'readonly',
+                URL: 'readonly',
+            },
+        },
+        rules: {
+            'prefer-const': 'error',
+            'no-var': 'error',
+            'eqeqeq': 'error',
+        },
     },
-)
-
-const stylisticConfig = [
     {
         name: 'custom/stylistic/recommended',
-        files: ['**/*.ts'],
-        // no files for this config as we want to apply it to all files
+        files: ['**/*.ts', '**/*.js'],
         plugins: {
             '@stylistic': stylisticPlugin,
         },
@@ -91,16 +90,13 @@ const stylisticConfig = [
             '@stylistic/operator-linebreak': ['warn', 'after'],
             '@stylistic/no-multiple-empty-lines': ['warn'],
             '@stylistic/no-trailing-spaces': ['warn'],
+        },
+    },
+    {
+        name: 'custom/typescript-eslint/overrides',
+        files: ['**/*.ts'],
+        rules: {
             '@typescript-eslint/dot-notation': 'off',
         },
-    }
-]
-
-const config = [
-    ...ignoresConfig,
-    ...eslintConfig,
-    ...tseslintConfig,
-    ...stylisticConfig,
-];
-
-export default config
+    },
+)

@@ -4,12 +4,15 @@ import test from 'node:test'
 import { createGfmFixtures } from 'create-gfm-fixtures'
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
+import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 import remarkRehype from 'remark-rehype'
+import rehypeRaw from 'rehype-raw'
 import rehypeStringify from 'rehype-stringify'
-import { rehypeGithubAlerts } from 'rehype-github-alerts'
+import octicons from '@primer/octicons'
+import { compile } from '@mdx-js/mdx'
+import { defaultBuild, rehypeGithubAlerts } from 'rehype-github-alerts'
 import dotenv from 'dotenv'
-import { EOL } from 'os'
 
 // Note: original code in here is inspired by:
 // https://github.com/rehypejs/rehype-github/blob/main/packages/emoji/test/index.js
@@ -18,6 +21,7 @@ dotenv.config()
 
 // automatically create new fixtures
 await createGfmFixtures(new URL('fixtures/', import.meta.url))
+await createGfmFixtures(new URL('html_fixtures/', import.meta.url))
 // fixtures for legacy alerts must get created manually
 // as GitHub removed support for legacy alerts
 // the twbs-icons fixtures are not created automatically
@@ -31,9 +35,15 @@ await test('should expose the public api', async function () {
     ])
 })
 
+// the fixtures run with and without rehype-raw, because rehype-raw merges
+// and splits text nodes, which means the plugin gets a different tree
 await runTests('fixtures')
-await runTests('legacy_fixtures', true)
-await runTests('twbs-icons_fixtures', false, true)
+await runTests('fixtures', { raw: true })
+// markdown that contains html needs rehype-raw
+await runTests('html_fixtures', { raw: true })
+await runTests('legacy_fixtures', { supportLegacy: true })
+await runTests('legacy_fixtures', { supportLegacy: true, raw: true })
+await runTests('twbs-icons_fixtures', { twbsIcons: true })
 
 // test with Element icon instead of string
 await test('should handle Element icon object', async function () {
@@ -64,7 +74,7 @@ await test('should handle Element icon object', async function () {
 
     const input = '> [!NOTE]\n> Test content'
     const actual = String(await processor.process(input))
-    
+
     assert.ok(actual.includes('custom-icon'), 'should use Element icon')
     assert.ok(actual.includes('markdown-alert'), 'should create alert')
 })
@@ -78,7 +88,7 @@ await test('should handle invalid icon HTML gracefully', async function () {
         .use(rehypeGithubAlerts, {
             alerts: [{
                 keyword: 'NOTE',
-                icon: '',  // Empty string - will result in undefined alertIconElement
+                icon: '', // Empty string - will result in undefined alertIconElement
                 title: 'Note'
             }]
         })
@@ -86,7 +96,7 @@ await test('should handle invalid icon HTML gracefully', async function () {
 
     const input = '> [!NOTE]\n> Test content'
     const actual = String(await processor.process(input))
-    
+
     // Should keep original blockquote when icon parsing fails
     assert.ok(actual.includes('<blockquote>'), 'should keep blockquote when icon fails')
 })
@@ -98,13 +108,13 @@ await test('should handle custom build returning null', async function () {
         .use(remarkGfm)
         .use(remarkRehype)
         .use(rehypeGithubAlerts, {
-            build: () => null  // Custom build that returns null
+            build: () => null // Custom build that returns null
         })
         .use(rehypeStringify)
 
     const input = '> [!NOTE]\n> Test content'
     const actual = String(await processor.process(input))
-    
+
     // Original blockquote should be preserved when build returns null
     assert.ok(actual.includes('<blockquote>'), 'should keep blockquote when build returns null')
 })
@@ -128,7 +138,7 @@ await test('should handle legacy format edge cases', async function () {
     // This creates a strong tag without text child (edge case for extractHeaderData)
     const input = '> **\n> Content'
     const actual = String(await processor.process(input))
-    
+
     // Should keep blockquote when extractHeaderData returns null
     assert.ok(actual.includes('<blockquote>'), 'should keep blockquote for invalid legacy format')
 })
@@ -137,7 +147,7 @@ await test('should handle legacy format edge cases', async function () {
 await test('should handle edge case with empty blockquote children', async function () {
     const { rehypeGithubAlerts } = await import('rehype-github-alerts')
     const plugin = rehypeGithubAlerts()
-    
+
     // Create a tree with an empty blockquote
     const tree = {
         type: 'root',
@@ -146,14 +156,14 @@ await test('should handle edge case with empty blockquote children', async funct
                 type: 'element',
                 tagName: 'blockquote',
                 properties: {},
-                children: []  // Empty children array
+                children: [] // Empty children array
             }
         ]
     }
-    
+
     // This should not throw and should skip the empty blockquote
     plugin(tree)
-    
+
     assert.equal(tree.children[0].tagName, 'blockquote', 'empty blockquote should remain unchanged')
 })
 
@@ -161,7 +171,7 @@ await test('should handle edge case with empty blockquote children', async funct
 await test('should handle legacy strong tag without text child', async function () {
     const { rehypeGithubAlerts } = await import('rehype-github-alerts')
     const plugin = rehypeGithubAlerts({ supportLegacy: true })
-    
+
     // Create a tree with a blockquote containing a paragraph with strong tag but no text
     const tree = {
         type: 'root',
@@ -186,7 +196,7 @@ await test('should handle legacy strong tag without text child', async function 
                                 properties: {},
                                 children: [
                                     {
-                                        type: 'element',  // Not a text node
+                                        type: 'element', // Not a text node
                                         tagName: 'em',
                                         properties: {},
                                         children: []
@@ -199,14 +209,219 @@ await test('should handle legacy strong tag without text child', async function 
             }
         ]
     }
-    
+
     // This should trigger the alertType === undefined check
     plugin(tree)
-    
+
     assert.equal(tree.children[0].tagName, 'blockquote', 'blockquote should remain when strong has no text child')
 })
 
-async function runTests(fixture, supportLegacy = false, twbsIcons = false) {
+// the options of one processor must not change the result of another one
+await test('should not share options between processors', async function () {
+    const first = createProcessor({ alerts: [{ keyword: 'NOTE', icon: '<svg></svg>', title: 'First' }] }).freeze()
+    const second = createProcessor({ alerts: [{ keyword: 'NOTE', icon: '<svg></svg>', title: 'Second' }] }).freeze()
+
+    assert.match(String(await first.process('> [!NOTE]\n> content')), /First/)
+    assert.match(String(await second.process('> [!NOTE]\n> content')), /Second/)
+})
+
+await test('should use the default alerts when the alerts option is undefined', async function () {
+    const actual = String(await createProcessor({ alerts: undefined }).process('> [!NOTE]\n> content'))
+
+    assert.match(actual, /markdown-alert-note/)
+})
+
+// plugins that run later may modify the icon of a single alert
+await test('should not share an Element icon between alerts', function () {
+    const icon = h('svg', [h('path')])
+    const tree = root([
+        h('blockquote', [h('p', [text('[!NOTE]\nfirst')])]),
+        h('blockquote', [h('p', [text('[!NOTE]\nsecond')])]),
+    ])
+
+    rehypeGithubAlerts({ alerts: [{ keyword: 'NOTE', icon, title: 'Note' }] })(tree)
+
+    const [firstIcon, secondIcon] = tree.children.map(alert => alert.children[0].children[0])
+    assert.deepEqual(firstIcon, icon)
+    assert.notEqual(firstIcon, secondIcon)
+    assert.notEqual(firstIcon.children[0], secondIcon.children[0])
+})
+
+await test('should not throw on an empty paragraph', function () {
+    assertUnchanged(root([h('blockquote', [h('p')])]))
+})
+
+await test('should not throw on an empty strong element in legacy mode', function () {
+    assertUnchanged(root([h('blockquote', [h('p', [h('strong')])])]), { supportLegacy: true })
+})
+
+// github removed the legacy syntax before this could get verified
+await test('should support content on the same line in legacy mode', function () {
+    const tree = root([h('blockquote', [h('p', [h('strong', [text('Note')]), text(' content')])])])
+
+    rehypeGithubAlerts({ supportLegacy: true })(tree)
+
+    assert.deepEqual(tree.children[0].children.slice(1), [h('p', [text(' content')])])
+})
+
+await test('should keep the content when there is no whitespace between elements', function () {
+    const tree = root([h('blockquote', [h('p', [text('[!NOTE]\nfirst')]), h('p', [text('second')])])])
+
+    rehypeGithubAlerts()(tree)
+
+    assert.deepEqual(tree.children[0].children.slice(1), [h('p', [text('first')]), h('p', [text('second')])])
+})
+
+await test('should support windows and old mac line endings after the marker', function () {
+    for (const lineEnding of ['\r\n', '\r']) {
+        const tree = root([h('blockquote', [h('p', [text(`[!NOTE]${lineEnding}content`)])])])
+
+        rehypeGithubAlerts()(tree)
+
+        assert.deepEqual(tree.children[0].children.slice(1), [h('p', [text('content')])])
+    }
+})
+
+// github loses the text in this case, we prefer to not lose content
+await test('should keep the blockquote when there is loose text before the paragraph', function () {
+    assertUnchanged(root([h('blockquote', [text('loose text'), h('p', [text('[!NOTE]\ncontent')])])]))
+})
+
+// github removes html comments, the fixtures can not contain any
+await test('should ignore html comments before the marker', function () {
+    const tree = root([h('blockquote', [text('\n'), comment(), text('\n'), h('p', [text('[!NOTE]\ncontent')])])])
+
+    rehypeGithubAlerts()(tree)
+
+    assert.deepEqual(tree.children[0].children.slice(1), [h('p', [text('content')])])
+})
+
+await test('should keep the blockquote when a html comment follows the marker', function () {
+    assertUnchanged(root([h('blockquote', [h('p', [text('[!NOTE] '), comment(), text('\ncontent')])])]))
+})
+
+await test('should keep the blockquote when the only content is a html comment', function () {
+    assertUnchanged(root([h('blockquote', [h('p', [text('[!NOTE]\n'), comment()])])]))
+    assertUnchanged(root([h('blockquote', [h('p', [text('[!NOTE]')]), text('\n'), comment(), text('\n')])]))
+})
+
+// react-markdown does not parse html (by default), it keeps it in raw nodes
+await test('should support html that has not been parsed', async function () {
+    const processor = unified()
+        .use(remarkParse)
+        .use(remarkRehype, { allowDangerousHtml: true })
+        .use(rehypeGithubAlerts)
+        .use(rehypeStringify, { allowDangerousHtml: true })
+    const expected = /^<div class="markdown-alert markdown-alert-note">.*<p>content<\/p>\n<\/div>$/
+
+    assert.match(String(await processor.process('> [!NOTE]<br>content')), expected)
+    assert.match(String(await processor.process('> [!NOTE]<br />\n> content')), expected)
+    assert.match(String(await processor.process('> <!-- comment -->\n>\n> [!NOTE]\n> content')), expected)
+    assert.match(String(await processor.process('> [!NOTE] <b>bold</b>\n> content')), /^<blockquote>/)
+    assert.match(String(await processor.process('> [!NOTE]\n>\n> <!-- comment -->')), /^<blockquote>/)
+})
+
+await test('should create alerts inside of a complete html document', function () {
+    const body = h('body', [h('main', [h('blockquote', [h('p', [text('[!NOTE]\ncontent')])])])])
+
+    rehypeGithubAlerts()(root([h('html', [h('head'), body])]))
+
+    assert.deepEqual(body.children[0].children[0].properties.className, ['markdown-alert', 'markdown-alert-note'])
+})
+
+// github removes unknown elements like components, but keeps the alerts inside of them
+await test('should create alerts inside of mdx components', async function () {
+    const mdx = '<Tabs>\n\n> [!NOTE]\n> in a component\n\n- > [!NOTE]\n  > in a list item\n\n</Tabs>'
+    let component
+    const getComponent = () => (tree) => {
+        component = tree.children.find(child => child.name === 'Tabs')
+    }
+
+    await compile(mdx, { rehypePlugins: [rehypeGithubAlerts, getComponent] })
+
+    const elements = component.children.filter(child => child.type === 'element')
+    assert.deepEqual(elements.map(element => element.tagName), ['div', 'ul'])
+    assert.doesNotMatch(JSON.stringify(elements[1]), /markdown-alert/)
+})
+
+await test('should pass the alert and its content to a custom build', function () {
+    const calls = []
+    const tree = root([h('blockquote', [text('\n'), h('p', [text('[!NOTE]\ncontent')]), text('\n')])])
+
+    rehypeGithubAlerts({
+        build: (alert, children) => {
+            calls.push({ alert, children })
+            return defaultBuild(alert, children)
+        }
+    })(tree)
+
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].alert.keyword, 'NOTE')
+    assert.deepEqual(calls[0].children, [h('p', [text('content')]), text('\n')])
+})
+
+// the icons are copied into the source to avoid shipping all the octicons,
+// when this test fails after an update of @primer/octicons, update the icons
+await test('should use the latest octicons as default icons', async function () {
+    const names = { NOTE: 'info', IMPORTANT: 'report', WARNING: 'alert', TIP: 'light-bulb', CAUTION: 'stop' }
+    const source = await fs.readFile(new URL('../dist/index.js', import.meta.url), 'utf8')
+
+    for (const [keyword, name] of Object.entries(names)) {
+        const actual = String(await createProcessor().process(`> [!${keyword}]\n> content`))
+        const [, path] = /d="([^"]+)"/.exec(octicons[name].heights[16].path)
+
+        assert.ok(actual.includes(`class="octicon octicon-${name} mr-2"`), name)
+        assert.ok(actual.includes(`<path d="${path}"></path>`), name)
+    }
+
+    assert.ok(!source.includes('@primer/octicons'), 'should not import all the octicons')
+})
+
+await test('should only style elements inside of alerts', async function () {
+    const css = await fs.readFile(new URL('../dist/styling/css/index.css', import.meta.url), 'utf8')
+    const selectors = [...css.replaceAll(/\/\*.*?\*\//gs, '').matchAll(/^\s*([^\s@{}][^{}]*)\{/gm)].map(match => match[1].trim())
+
+    assert.ok(selectors.length > 10)
+    for (const selector of selectors) {
+        assert.match(selector, /^(:root$|\.markdown-alert)/)
+    }
+})
+
+function h(tagName, children = []) {
+    return { type: 'element', tagName, properties: {}, children }
+}
+
+function text(value) {
+    return { type: 'text', value }
+}
+
+function comment() {
+    return { type: 'comment', value: ' comment ' }
+}
+
+function root(children) {
+    return { type: 'root', children }
+}
+
+function assertUnchanged(tree, options) {
+    const before = structuredClone(tree)
+    rehypeGithubAlerts(options)(tree)
+    assert.deepEqual(tree, before)
+}
+
+function createProcessor(options, { breaks = false, raw = false } = {}) {
+    const processor = unified().use(remarkParse).use(remarkGfm)
+    if (breaks) {
+        processor.use(remarkBreaks)
+    }
+    processor.use(remarkRehype, { allowDangerousHtml: raw })
+    if (raw) {
+        processor.use(rehypeRaw)
+    }
+    return processor.use(rehypeGithubAlerts, options).use(rehypeStringify)
+}
+
+async function runTests(fixture, { supportLegacy = false, twbsIcons = false, raw = false } = {}) {
 
     const path = new URL(fixture + '/', import.meta.url)
     const files = await fs.readdir(path)
@@ -223,7 +438,7 @@ async function runTests(fixture, supportLegacy = false, twbsIcons = false) {
 
         const name = d.slice(0, -extension.length)
 
-        test(fixture + ' ' + name, async () => {
+        test(fixture + ' ' + name + (raw ? ' (rehype-raw)' : ''), async () => {
 
             const input = await fs.readFile(new URL(name + '.md', path))
             let expected = String(await fs.readFile(new URL(name + '.html', path)))
@@ -263,12 +478,10 @@ async function runTests(fixture, supportLegacy = false, twbsIcons = false) {
                 ]
             }
 
-            const processor = unified()
-                .use(remarkParse)
-                .use(remarkGfm)
-                .use(remarkRehype)
-                .use(rehypeGithubAlerts, rehypeGithubAlertsOptions)
-                .use(rehypeStringify)
+            // create-gfm-fixtures renders files named *.comment.md like a github comment,
+            // in comments github turns soft line breaks into hard line breaks
+            const breaks = name.endsWith('.comment')
+            const processor = createProcessor(rehypeGithubAlertsOptions, { breaks, raw })
 
             let actual = String(await processor.process(input))
 
@@ -276,8 +489,9 @@ async function runTests(fixture, supportLegacy = false, twbsIcons = false) {
                 actual += '\n'
             }
 
-            actual = actual.replaceAll('\r\n', '\n').replaceAll('\n', EOL)
-            expected = expected.replaceAll('\r\n', '\n').replaceAll('\n', EOL)
+            actual = actual.replaceAll('\r\n', '\n')
+            // github marks its icons with an attribute that has no effect on the result
+            expected = expected.replaceAll('\r\n', '\n').replaceAll(' data-component="Octicon"', '')
 
             assert.equal(actual, expected, name)
 

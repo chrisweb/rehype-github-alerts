@@ -1,6 +1,7 @@
 {
     "include": [
         "src/**/*.ts",
+        "test/**/*.ts",
         "eslint.config.ts"
     ],
     "exclude": [
@@ -21,6 +22,7 @@
         "outDir": "./dist",
         "moduleResolution": "nodenext",
         "noImplicitAny": true,
+        "noUncheckedIndexedAccess": true,
         "strictNullChecks": true,
         "strictPropertyInitialization": true,
         "skipLibCheck": true,
