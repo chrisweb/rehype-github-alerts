@@ -3,6 +3,9 @@
 
 # rehype-github-alerts
 
+> [!IMPORTANT]  
+> Are you upgrading from v4? Then have a look at the [migrating from v4 to v5](#migrating-from-v4-to-v5) chapter
+
 ## Introduction
 
 rehype plugin to create alerts (admonitions/callouts), mimicking the way alerts get rendered on github.com (based on this [GitHub community "Alerts" discussion](https://github.com/orgs/community/discussions/16925)), currently 5 types of alerts are supported:
@@ -50,6 +53,24 @@ To install rehype-github-alerts:
 ```shell
 npm i rehype-github-alerts --save-exact
 ```
+
+## migrating from v4 to v5
+
+For most projects there is nothing to do, the options and the HTML of the alerts did not change
+
+### blockquotes that are not alerts anymore
+
+The following blockquotes are now regular blockquotes, same as on GitHub (see ["when does a blockquote become an alert"](#when-does-a-blockquote-become-an-alert)):
+
+* blockquotes inside of lists and other blockquotes ([#26](https://github.com/chrisweb/rehype-github-alerts/issues/26))
+* blockquotes inside of `<div>` and `<details>` elements, if you use rehype-raw or if another rehype plugin (that runs before this one) adds the `<div>`, this does not affect JSX elements in MDX files ([#27](https://github.com/chrisweb/rehype-github-alerts/issues/27))
+* blockquotes with formatted text on the same line as the alert type, for example `> [!NOTE] **title**`, put the text on the next line instead ([#28](https://github.com/chrisweb/rehype-github-alerts/issues/28))
+* blockquotes with something before the alert type, for example a heading ([#29](https://github.com/chrisweb/rehype-github-alerts/issues/29))
+
+### octicons and stylesheet
+
+* `@primer/octicons` does not get installed by this package anymore, if you import it in your own code, then add it to the dependencies of your project ([#24](https://github.com/chrisweb/rehype-github-alerts/issues/24))
+* if you use the stylesheet of this package, then it only applies to icons inside of elements with a class name that contains `markdown-alert`, before it changed every `.octicon` on the page ([#32](https://github.com/chrisweb/rehype-github-alerts/issues/32))
 
 ## examples
 
@@ -210,20 +231,6 @@ The goal of this plugin is to do the same as GitHub, our tests compare the outpu
 
 > [!TIP]  
 > Alerts inside of MDX components, like `<MyComponent>`, will work. If another rehype plugin wraps your content in `<div>` elements, then add that plugin after rehype-github-alerts.
-
-### migrating from v4 to v5
-
-The options, the types and the HTML of the alerts did not change, for most projects there is nothing to do. What changed is which blockquotes become an alert, the following ones are now regular blockquotes, same as on GitHub:
-
-* blockquotes inside of lists and other blockquotes
-* blockquotes inside of `<div>` and `<details>` elements, if you use rehype-raw or if another rehype plugin (that runs before this one) adds the `<div>`, this does not affect JSX elements in MDX files
-* blockquotes with formatted text on the same line as the alert type, for example `> [!NOTE] **title**`, put the text on the next line instead
-* blockquotes with something before the alert type, for example a heading
-
-There are two more changes that could affect you:
-
-* `@primer/octicons` does not get installed by this package anymore, if you import it in your own code, then add it to the dependencies of your project
-* if you use the stylesheet of this package, then it only applies to icons inside of elements with a class name that contains `markdown-alert`, before it changed every `.octicon` on the page
 
 ## about "soft line breaks" support
 
