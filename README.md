@@ -1,5 +1,5 @@
 [![npm version](https://img.shields.io/npm/v/rehype-github-alerts.svg?style=flat)](https://www.npmjs.com/package/rehype-github-alerts)
-[![GitHub license](https://img.shields.io/github/license/chrisweb/rehype-github-alerts?style=flat)](https://github.com/chrisweb/rehype-github-alerts/blob/master/LICENSE)
+[![GitHub license](https://img.shields.io/github/license/chrisweb/rehype-github-alerts?style=flat)](https://github.com/chrisweb/rehype-github-alerts/blob/main/LICENSE)
 
 # rehype-github-alerts
 
@@ -87,7 +87,7 @@ Another option is to use the [webpack CSS loader](https://www.npmjs.com/package/
 
 ### icons
 
-In v4 we switched to using the [GitHub Primer Octicons](https://primer.style/foundations/icons/)
+The default icons are the [GitHub Primer Octicons](https://primer.style/foundations/icons/), since v5 the 5 icons that are needed are part of this package, which means that the octicons package (about 1MB) does not end up in your bundle anymore
 
 If you prefer using other icons like the [twbs icons](https://icons.getbootstrap.com/), then have a look at the [v3 icons build](#v3-icons-build) chapter
 
@@ -108,7 +108,7 @@ the build option can be used to customize how alerts get rendered, this can be u
 the build option accepts a function that has two parameters:
 
 alertOptions: this is an object of type **IAlert**, meaning it contains the options of the alert that got matched, like the keyword, icon and title
-originalChildren: an array of type **DefaultBuildType**, containing the original children (body content of the alert)
+originalChildren: an array of type **ElementContent** (from the hast types), containing the original children (body content of the alert)
 
 for example in your configuration file create a rehype-github-alerts **build** option like this:
 
@@ -200,6 +200,23 @@ alerts: [
 > you are not limited to using the [twbs icons](https://icons.getbootstrap.com/), if you prefer you could use the [lucide icons](https://lucide.dev/packages) or the [Material Symbols icons (google font)](https://fonts.google.com/icons) or the [Font Awesome Free icons](https://github.com/FortAwesome/Font-Awesome)
 
 
+## when does a blockquote become an alert
+
+The goal of this plugin is to do the same as GitHub, our tests compare the output of the plugin with HTML that got rendered by GitHub. A blockquote becomes an alert when:
+
+* the alert type (for example `[!NOTE]`) is the first thing in the blockquote and nothing else is on the same line (no text, no title)
+* there is some content after the alert type
+* the blockquote is NOT inside of a list, another blockquote, a `<div>` or a `<details>` element
+
+> [!TIP]  
+> Alerts inside of MDX components, like `<MyComponent>`, will work. If another rehype plugin wraps your content in `<div>` elements, then add that plugin after rehype-github-alerts.
+
+### migrating from v4 to v5
+
+Before v5, blockquotes inside of lists, blockquotes, `<div>` and `<details>` elements, as well as blockquotes with formatted text on the same line as the alert type (for example `> [!NOTE] **title**`), got turned into alerts. GitHub displays those as regular blockquotes and now this plugin does the same. If you have such alerts, then move them to the top level of your document and put the content on the line below the alert type.
+
+If you import icons from `@primer/octicons` in your own code, then add it to the dependencies of your project, as this package does not install it anymore.
+
 ## about "soft line breaks" support
 
 > [!IMPORTANT]  
@@ -284,6 +301,8 @@ To create a new token visit the GitHub ["New fine-grained personal access token"
 
 When you have your token, make a copy of the `.env.example` and rename it to `.env`, then insert your token and save it
 
+To add a new fixture, create a markdown file in `test/fixtures` (or `test/html_fixtures` if it contains HTML) and run the tests, the HTML file will get created for you. If the name ends with `.comment.md` then GitHub will render it like a comment, meaning soft line breaks become hard line breaks.
+
 > [!TIP]  
 >  if you new to GitHub tokens, then you may want to check out the [GitHub documentation "Creating a fine-grained personal access token"](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
 
@@ -292,13 +311,13 @@ When you have your token, make a copy of the `.env.example` and rename it to `.e
 If you use typescript and intend to edit the options, for example to create custom alerts, then you may want to use the types provided by this library:
 
 ```ts
-import { rehypeGithubAlerts, IOptions } from 'rehype-github-alerts'
+import { rehypeGithubAlerts, type IOptions } from 'rehype-github-alerts'
 
 const myOptions: IOptions = {
     alerts: [
         {
             keyword: 'MY_ALERT',
-            icon: '<svg width="16" height="16" viewBox="0 0 16 16"/></svg>',
+            icon: '<svg width="16" height="16" viewBox="0 0 16 16"></svg>',
             title: 'My Alert',
         },
     ],
@@ -390,13 +409,13 @@ as of 14 November 2023 GitHub has removed support for legacy syntax, the legacy 
 legacy markdown (mdx) syntax:
 
 ```md
-> **!Note**  
+> **Note**  
 > I'm a note :wave:  
 
-> **!Important**  
+> **Important**  
 > I'm important  
 
-> **!Warning**  
+> **Warning**  
 > I'm a warning  
 ```
 
