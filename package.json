@@ -42,7 +42,7 @@
     ],
     "repository": {
         "type": "git",
-        "url": "https://github.com/chrisweb/rehype-github-alerts.git"
+        "url": "git+https://github.com/chrisweb/rehype-github-alerts.git"
     },
     "bugs": "https://github.com/chrisweb/rehype-github-alerts/issues",
     "dependencies": {
