@@ -17,6 +17,10 @@ export interface IOptions {
     build?: DefaultBuildType
 }
 
+interface IInternalOptions extends IOptions {
+    alerts: IAlert[]
+}
+
 interface IHeader {
     keyword: string
     // what remains of the first paragraph without the alert type
@@ -34,7 +38,7 @@ const createIcon = (name: string, path: string) => {
 // the paths are from the octicons package (see NOTICE), they are copied
 // because importing the package adds all the octicons (1MB) to bundles
 // a test verifies that they are identical to the latest octicons
-const defaultAlerts: IAlert[] = [
+const createDefaultAlerts = (): IAlert[] => [
     {
         keyword: 'NOTE',
         icon: createIcon('info', 'M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z'),
@@ -62,14 +66,21 @@ const defaultAlerts: IAlert[] = [
     },
 ]
 
-export const rehypeGithubAlerts = (options: IOptions = {}) => {
+export const rehypeGithubAlerts = (options?: IOptions | null) => {
+
+    // every processor has its own options and default alerts, because
+    // a custom build might modify the alert it gets
+    const internalOptions: IInternalOptions = {
+        ...options,
+        alerts: options?.alerts ?? createDefaultAlerts(),
+    }
 
     return (tree: Root) => {
         visit(tree, 'element', (node, index, parent) => {
 
             if (node.tagName === 'blockquote' && parent && index !== undefined) {
 
-                const alertElement = createAlert(node, options)
+                const alertElement = createAlert(node, internalOptions)
 
                 // replace the original blockquote with the
                 // new alert element and its children
@@ -86,7 +97,7 @@ export const rehypeGithubAlerts = (options: IOptions = {}) => {
 
 }
 
-const createAlert = (blockquote: Element, options: IOptions): ElementContent | null => {
+const createAlert = (blockquote: Element, options: IInternalOptions): ElementContent | null => {
 
     // the alert type has to be at the beginning of the blockquote
     const firstIndex = blockquote.children.findIndex((child) => {
@@ -105,7 +116,7 @@ const createAlert = (blockquote: Element, options: IOptions): ElementContent | n
     }
 
     // try to find options matching the alert keyword
-    const alertOptions = (options.alerts ?? defaultAlerts).find((alert) => {
+    const alertOptions = options.alerts.find((alert) => {
         return alert.keyword.toUpperCase() === header.keyword.toUpperCase()
     })
 

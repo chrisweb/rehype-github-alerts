@@ -231,6 +231,41 @@ await test('should use the default alerts when the alerts option is undefined', 
     assert.match(actual, /markdown-alert-note/)
 })
 
+await test('should accept null as options', function () {
+    const tree = root([h('blockquote', [h('p', [text('[!NOTE]\ncontent')])])])
+
+    rehypeGithubAlerts(null)(tree)
+
+    assert.equal(tree.children[0].tagName, 'div')
+})
+
+await test('should ignore changes of the options object after the plugin got created', function () {
+    const options = { supportLegacy: true }
+    const plugin = rehypeGithubAlerts(options)
+    const tree = root([h('blockquote', [h('p', [h('strong', [text('Note')]), text('\ncontent')])])])
+
+    options.supportLegacy = false
+    plugin(tree)
+
+    assert.equal(tree.children[0].tagName, 'div')
+})
+
+// a custom build may for example translate the title
+await test('should not share default alerts that got modified by a custom build', function () {
+    const build = (alert, children) => {
+        alert.title = 'Hinweis'
+        return defaultBuild(alert, children)
+    }
+    const createTree = () => root([h('blockquote', [h('p', [text('[!NOTE]\ncontent')])])])
+    const [first, second] = [createTree(), createTree()]
+
+    rehypeGithubAlerts({ build })(first)
+    rehypeGithubAlerts()(second)
+
+    assert.equal(first.children[0].children[0].children[1].value, 'Hinweis')
+    assert.equal(second.children[0].children[0].children[1].value, 'Note')
+})
+
 // plugins that run later may modify the icon of a single alert
 await test('should not share an Element icon between alerts', function () {
     const icon = h('svg', [h('path')])
@@ -383,8 +418,11 @@ await test('should only style elements inside of alerts', async function () {
 
     assert.ok(selectors.length > 10)
     for (const selector of selectors) {
-        assert.match(selector, /^(:root$|\.markdown-alert)/)
+        assert.match(selector, /^(:root$|\.markdown-alert|:where\(\[class\*="?markdown-alert"?\]\) )/)
     }
+    // the selector must have the same specificity as .octicon, so that the styles
+    // of users still win, and also match if a custom build has no .markdown-alert class
+    assert.ok(selectors.some(selector => /^:where\(\[class\*="?markdown-alert"?\]\) \.octicon$/.test(selector)))
 })
 
 function h(tagName, children = []) {

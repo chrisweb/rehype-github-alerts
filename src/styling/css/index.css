@@ -88,7 +88,8 @@
     fill: var(--rehype-github-alerts-caution-color);
 }
 
-.markdown-alert .octicon {
+/* :where has no specificity, which makes it easy to override the styles */
+:where([class*="markdown-alert"]) .octicon {
     margin-right: calc(var(--rehype-github-alerts-default-space) / 2);
     display: inline-block;
     overflow: visible !important;

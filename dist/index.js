@@ -5,7 +5,7 @@ const elementsWithoutAlerts = ["blockquote", "details", "div", "ol", "ul"];
 const createIcon = (name, path) => {
   return `<svg class="octicon octicon-${name} mr-2" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="${path}"></path></svg>`;
 };
-const defaultAlerts = [
+const createDefaultAlerts = () => [
   {
     keyword: "NOTE",
     icon: createIcon("info", "M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"),
@@ -32,11 +32,15 @@ const defaultAlerts = [
     title: "Caution"
   }
 ];
-const rehypeGithubAlerts = (options = {}) => {
+const rehypeGithubAlerts = (options) => {
+  const internalOptions = {
+    ...options,
+    alerts: options?.alerts ?? createDefaultAlerts()
+  };
   return (tree) => {
     visit(tree, "element", (node, index, parent) => {
       if (node.tagName === "blockquote" && parent && index !== void 0) {
-        const alertElement = createAlert(node, options);
+        const alertElement = createAlert(node, internalOptions);
         if (alertElement !== null) {
           parent.children[index] = alertElement;
         }
@@ -57,7 +61,7 @@ const createAlert = (blockquote, options) => {
   if (header === null) {
     return null;
   }
-  const alertOptions = (options.alerts ?? defaultAlerts).find((alert) => {
+  const alertOptions = options.alerts.find((alert) => {
     return alert.keyword.toUpperCase() === header.keyword.toUpperCase();
   });
   if (alertOptions === void 0) {

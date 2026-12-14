@@ -14,6 +14,7 @@ const options: IOptions = {
 }
 
 rehypeGithubAlerts()
+rehypeGithubAlerts(null)
 unified().use(rehypeGithubAlerts)
 unified().use(rehypeGithubAlerts, options)
 unified().use([rehypeGithubAlerts])
