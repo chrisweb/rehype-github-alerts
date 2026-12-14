@@ -335,6 +335,16 @@ await test('should keep the blockquote when a html comment follows the marker', 
     assertUnchanged(root([h('blockquote', [h('p', [text('[!NOTE] '), comment(), text('\ncontent')])])]))
 })
 
+// this is different from a comment that is followed by text (in the same paragraph)
+await test('should ignore a html comment at the end of the first paragraph', function () {
+    const tree = root([h('blockquote', [h('p', [text('[!NOTE] '), comment()]), text('\n'), h('ul')])])
+
+    rehypeGithubAlerts()(tree)
+
+    assert.equal(tree.children[0].tagName, 'div')
+    assert.deepEqual(tree.children[0].children.slice(1), [text('\n'), h('ul')])
+})
+
 await test('should keep the blockquote when the only content is a html comment', function () {
     assertUnchanged(root([h('blockquote', [h('p', [text('[!NOTE]\n'), comment()])])]))
     assertUnchanged(root([h('blockquote', [h('p', [text('[!NOTE]')]), text('\n'), comment(), text('\n')])]))

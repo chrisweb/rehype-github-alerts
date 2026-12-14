@@ -10,5 +10,5 @@ export interface IOptions {
     supportLegacy?: boolean;
     build?: DefaultBuildType;
 }
-export declare const rehypeGithubAlerts: (options?: IOptions | null) => (tree: Root) => void;
+export declare const rehypeGithubAlerts: (options?: IOptions) => (tree: Root) => void;
 export declare const defaultBuild: DefaultBuildType;

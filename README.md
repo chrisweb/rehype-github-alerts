@@ -213,9 +213,17 @@ The goal of this plugin is to do the same as GitHub, our tests compare the outpu
 
 ### migrating from v4 to v5
 
-Before v5, blockquotes inside of lists, blockquotes, `<div>` and `<details>` elements, as well as blockquotes with formatted text on the same line as the alert type (for example `> [!NOTE] **title**`), got turned into alerts. GitHub displays those as regular blockquotes and now this plugin does the same. If you have such alerts, then move them to the top level of your document and put the content on the line below the alert type.
+The options, the types and the HTML of the alerts did not change, for most projects there is nothing to do. What changed is which blockquotes become an alert, the following ones are now regular blockquotes, same as on GitHub:
 
-If you import icons from `@primer/octicons` in your own code, then add it to the dependencies of your project, as this package does not install it anymore.
+* blockquotes inside of lists and other blockquotes
+* blockquotes inside of `<div>` and `<details>` elements, if you use rehype-raw or if another rehype plugin (that runs before this one) adds the `<div>`, this does not affect JSX elements in MDX files
+* blockquotes with formatted text on the same line as the alert type, for example `> [!NOTE] **title**`, put the text on the next line instead
+* blockquotes with something before the alert type, for example a heading
+
+There are two more changes that could affect you:
+
+* `@primer/octicons` does not get installed by this package anymore, if you import it in your own code, then add it to the dependencies of your project
+* if you use the stylesheet of this package, then it only applies to icons inside of elements with a class name that contains `markdown-alert`, before it changed every `.octicon` on the page
 
 ## about "soft line breaks" support
 

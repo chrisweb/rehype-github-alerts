@@ -150,7 +150,7 @@ const extractHeader = (paragraph, supportLegacy) => {
 };
 const removeLineBreak = (nodes) => {
   const [first, ...siblings] = nodes;
-  if (first === void 0) {
+  if (first === void 0 || nodes.every(isIgnorable)) {
     return [];
   }
   if (isElement(first, "br") || isRawHtml(first, /^<br\s*\/?>$/i)) {

@@ -66,7 +66,7 @@ const createDefaultAlerts = (): IAlert[] => [
     },
 ]
 
-export const rehypeGithubAlerts = (options?: IOptions | null) => {
+export const rehypeGithubAlerts = (options?: IOptions) => {
 
     // every processor has its own options and default alerts, because
     // a custom build might modify the alert it gets
@@ -255,7 +255,8 @@ const removeLineBreak = (nodes: ElementContent[]): ElementContent[] | null => {
 
     const [first, ...siblings] = nodes
 
-    if (first === undefined) {
+    // there is nothing else in the paragraph
+    if (first === undefined || nodes.every(isIgnorable)) {
         return []
     }
 
