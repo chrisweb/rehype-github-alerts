@@ -84,7 +84,7 @@ I published a Next.js [Next.js MDX tutorial](https://chris.lu/web_development/tu
 
 ### Customized plugin Demo
 
-You can now see a live demo of this plugin on my blog, especially in my web_development [chris.lu/web_development](https://chris.lu/web_development) section, the source code is in the [chris.lu repository](https://github.com/chrisweb/chris.lu), the configuration I used can be found in the next.config.ts file and the styling is in /app/global.css
+You can now see a live demo of this plugin on my blog, especially in my web_development [chris.lu/web_development](https://chris.lu/web_development) section, the source code is in the [chris.lu repository](https://github.com/chrisweb/chris.lu), the configuration I use is in [lib/mdx/rehype-github-alerts.mjs](https://github.com/chrisweb/chris.lu/blob/main/lib/mdx/rehype-github-alerts.mjs) (it has a custom build) and the styling is in [app/global.css](https://github.com/chrisweb/chris.lu/blob/main/app/global.css)
 
 ### How does GitHub render alerts
 
@@ -306,7 +306,7 @@ npm run test
 ```
 
 > [!NOTE]  
-> this will build the plugin and then run the test coverage command  
+> this will build the plugin, check the types and then run the tests with the coverage (which has to be 100%)  
 
 ### github token to create new test fixtures
 
