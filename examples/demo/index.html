@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>rehype-github-alerts: try it</title>
+    <meta name="description" content="Try rehype-github-alerts, a rehype plugin that turns GitHub alerts in markdown into the same alerts on your website.">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230969da' d='M1 1h3v14H1z'/%3E%3Cpath fill='%231a7f37' d='M6 2h9v2H6z'/%3E%3Cpath fill='%238250df' d='M6 5h7v2H6z'/%3E%3Cpath fill='%239a6700' d='M6 8h9v2H6z'/%3E%3Cpath fill='%23d1242f' d='M6 11h6v2H6z'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./demo.css">
+    <link rel="stylesheet" href="./rehype-github-alerts.css" id="stylesheet">
+</head>
+<body>
+
+    <header class="top">
+        <p class="name">rehype-github-alerts</p>
+        <nav aria-label="Project">
+            <a href="https://github.com/chrisweb/rehype-github-alerts">GitHub</a>
+            <a href="https://www.npmjs.com/package/rehype-github-alerts">npm</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <h1>Write alerts in markdown, show them the way GitHub does</h1>
+
+        <div class="horizon">
+            <div class="source">
+                <div class="pane-head">
+                    <label for="markdown">Markdown</label>
+                    <select id="sample" aria-label="Example">
+                        <option value="alerts">The five alerts</option>
+                        <option value="content">Alerts with more content</option>
+                        <option value="blockquotes">What stays a blockquote</option>
+                        <option value="legacy">The legacy syntax</option>
+                        <option value="html">Alerts and HTML</option>
+                    </select>
+                </div>
+                <textarea id="markdown" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+            </div>
+            <section class="result" aria-labelledby="result-title">
+                <div class="pane-head">
+                    <h2 id="result-title">On your website</h2>
+                </div>
+                <p class="hint" id="without-gfm" hidden>This browser can not run remark-gfm, the preview has no tables and no automatic links. The alerts work.</p>
+                <div class="preview" id="preview" aria-live="polite"></div>
+                <details class="html">
+                    <summary>HTML</summary>
+                    <pre tabindex="0"><code id="html"></code></pre>
+                </details>
+            </section>
+        </div>
+
+        <div class="workbench">
+
+            <form id="settings">
+
+                <fieldset>
+                    <legend>Markdown</legend>
+                    <label class="check"><input type="checkbox" name="breaks"> Line breaks like in GitHub comments</label>
+                    <label class="check"><input type="checkbox" name="html"> HTML in markdown</label>
+                    <p class="hint">GitHub turns every line break of a comment into a <code>&lt;br&gt;</code>, in files it does not.</p>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Plugin</legend>
+                    <label class="check"><input type="checkbox" name="supportLegacy"> Legacy syntax, like <code>**Note**</code></label>
+                    <label>Icons
+                        <select name="icons">
+                            <option value="octicons">Octicons, like GitHub</option>
+                            <option value="bootstrap">Bootstrap icons</option>
+                        </select>
+                    </label>
+                    <label>HTML of the alerts
+                        <select name="build">
+                            <option value="github">Like GitHub</option>
+                            <option value="own">Your own</option>
+                        </select>
+                    </label>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Look</legend>
+                    <label class="check"><input type="checkbox" name="stylesheet" checked> Stylesheet of the plugin</label>
+                    <label>Theme of this page
+                        <select name="theme">
+                            <option value="">Like the system</option>
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                        </select>
+                    </label>
+                    <p class="hint">The colors of the alerts are CSS variables, they follow the theme.</p>
+                </fieldset>
+
+            </form>
+
+            <section class="code" aria-labelledby="code-title">
+                <div class="code-head">
+                    <h2 id="code-title">Your code</h2>
+                    <button type="button" id="copy" class="quiet">Copy code</button>
+                </div>
+                <pre tabindex="0" aria-labelledby="code-title"><code id="code"></code></pre>
+                <p class="hint">Install it with <code>npm i rehype-github-alerts@beta</code>. This page also uses <code>rehype-sanitize</code>, to remove dangerous HTML from what you type.</p>
+            </section>
+
+        </div>
+
+        <section class="projects" aria-labelledby="projects-title">
+            <h2 id="projects-title">Goes well with</h2>
+            <ul>
+                <li>
+                    <a href="https://github.com/remarkjs/remark-gfm">remark-gfm</a>
+                    <p>Tables, task lists, footnotes and the rest of the markdown that GitHub supports.</p>
+                </li>
+                <li>
+                    <a href="https://github.com/remarkjs/remark-breaks">remark-breaks</a>
+                    <p>Turns every line break into a <code>&lt;br&gt;</code>, like in the comments on GitHub.</p>
+                </li>
+                <li>
+                    <a href="https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit/github-like-alerts-plugin">GitHub-like alerts in Next.js</a>
+                    <p>A tutorial that adds the plugin to a Next.js project with MDX, and styles the alerts.</p>
+                </li>
+            </ul>
+        </section>
+
+    </main>
+
+    <script type="module" src="./demo.js"></script>
+
+</body>
+</html>

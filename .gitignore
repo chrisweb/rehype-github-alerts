@@ -19,3 +19,6 @@ coverage/
 
 # env file
 .env
+
+# the demo page together with the build of the plugin
+.demo-build/

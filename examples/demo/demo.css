@@ -1,0 +1,406 @@
+/* no nesting, no color-mix() and no light-dark() in here: the page has to work
+   on an iPhone with iOS 16 */
+
+:root {
+    color-scheme: light;
+    --page: #f2f6f9;
+    --sky: #dce8f0;
+    --text: #102536;
+    --quiet: #4a6175;
+    --line: #b6c9d8;
+    --action: #0b5cad;
+    --on-action: #ffffff;
+    --code: #e8eff5;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0f1b27;
+    --sky: #17304a;
+    --text: #e9f2f9;
+    --quiet: #a6bccd;
+    --line: #2d4a64;
+    --action: #ffcf4d;
+    --on-action: #0f1b27;
+    --code: #132638;
+}
+
+/* the colors of the alerts follow the theme of this page, not only the one of
+   the system (the stylesheet of the plugin has its own media query) */
+
+:root[data-theme="light"] {
+    --rehype-github-alerts-default-color: rgb(89, 99, 110);
+    --rehype-github-alerts-note-color: rgb(9, 105, 218);
+    --rehype-github-alerts-tip-color: rgb(26, 127, 55);
+    --rehype-github-alerts-important-color: rgb(130, 80, 223);
+    --rehype-github-alerts-warning-color: rgb(154, 103, 0);
+    --rehype-github-alerts-caution-color: rgb(209, 36, 47);
+}
+
+:root[data-theme="dark"] {
+    --rehype-github-alerts-default-color: rgb(145, 152, 161);
+    --rehype-github-alerts-note-color: rgb(68, 147, 248);
+    --rehype-github-alerts-tip-color: rgb(63, 185, 80);
+    --rehype-github-alerts-important-color: rgb(171, 125, 248);
+    --rehype-github-alerts-warning-color: rgb(210, 153, 34);
+    --rehype-github-alerts-caution-color: rgb(248, 81, 73);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font: 1rem/1.5 "Avenir Next", Avenir, "Segoe UI Variable Text", "Segoe UI", "Noto Sans", sans-serif;
+    -webkit-text-size-adjust: 100%;
+}
+
+a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+    outline: 3px solid var(--action);
+    outline-offset: 3px;
+}
+
+/* the sky: the markdown */
+
+.top,
+h1 {
+    margin: 0;
+    padding-inline: clamp(1rem, 4vw, 3.5rem);
+    background: var(--sky);
+}
+
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: 1.25rem;
+}
+
+.name {
+    margin: 0;
+    font-weight: 600;
+}
+
+.top nav {
+    display: flex;
+    gap: 1.25rem;
+}
+
+h1 {
+    padding-block: clamp(1.5rem, 6vw, 4.5rem) clamp(2rem, 5vw, 3.5rem);
+    font-size: clamp(1.9rem, 5.2vw, 4rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+
+/* the horizon: on the left the markdown in the sky, on the right the result
+   on the ground, on small screens the result is below */
+
+.horizon {
+    display: grid;
+}
+
+.source,
+.result {
+    min-width: 0;
+    padding: 0 clamp(1rem, 4vw, 3.5rem) 2rem;
+}
+
+.source {
+    background: var(--sky);
+}
+
+.result {
+    padding-top: 1.5rem;
+}
+
+.pane-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    min-height: 2.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.pane-head label,
+.pane-head h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.pane-head select {
+    width: auto;
+    margin: 0;
+}
+
+textarea {
+    display: block;
+    width: 100%;
+    min-height: 26rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    background: var(--page);
+    color: inherit;
+    font: 0.9375rem/1.6 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+    resize: vertical;
+    tab-size: 4;
+}
+
+.preview {
+    min-height: 10rem;
+    overflow-wrap: break-word;
+}
+
+.preview > :first-child {
+    margin-top: 0;
+}
+
+.preview blockquote {
+    margin: 0 0 1rem;
+    padding: 0 1rem;
+    border-left: 0.25rem solid var(--line);
+    color: var(--quiet);
+}
+
+.preview table {
+    border-collapse: collapse;
+}
+
+.preview th,
+.preview td {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--line);
+}
+
+.preview img {
+    max-width: 100%;
+}
+
+/* the result of the build of your own */
+
+.callout {
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    background: var(--code);
+}
+
+.callout > :last-child {
+    margin-bottom: 0;
+}
+
+.callout-title {
+    margin: 0 0 0.25rem;
+    font-weight: 700;
+}
+
+.html {
+    margin-top: 1.5rem;
+}
+
+.html summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.html pre {
+    margin-top: 0.75rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* the ground */
+
+.workbench,
+.projects {
+    padding-inline: clamp(1rem, 4vw, 3.5rem);
+}
+
+.hint {
+    color: var(--quiet);
+    font-size: 0.9375rem;
+}
+
+button {
+    min-height: 2.75rem;
+    padding: 0.5rem 1.5rem;
+    border: 0;
+    border-radius: 2rem;
+    background: var(--action);
+    color: var(--on-action);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.quiet {
+    padding-inline: 1rem;
+    background: transparent;
+    color: inherit;
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.workbench {
+    display: grid;
+    gap: 3rem clamp(2rem, 5vw, 5rem);
+    padding-block: 3rem 5rem;
+    border-top: 1px solid var(--line);
+}
+
+form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    gap: 2.5rem clamp(1.5rem, 3vw, 3rem);
+    align-content: start;
+}
+
+fieldset {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+legend {
+    margin-bottom: 0.75rem;
+    padding: 0;
+}
+
+legend,
+h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.check {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+}
+
+input,
+select {
+    accent-color: var(--action);
+    font: inherit;
+}
+
+select {
+    display: block;
+    width: 100%;
+    min-height: 2.5rem;
+    margin: 0.35rem 0 0;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    background: var(--page);
+    color: inherit;
+}
+
+input[type="checkbox"] {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+}
+
+fieldset .hint {
+    margin: 0;
+}
+
+.code {
+    min-width: 0;
+}
+
+.code-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+h2 {
+    margin: 0;
+}
+
+pre {
+    margin: 0;
+    padding: 1.25rem;
+    overflow-x: auto;
+    border-radius: 0.4rem;
+    background: var(--code);
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+code {
+    font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+.projects {
+    padding-block: 1rem 3.5rem;
+}
+
+.projects h2 {
+    margin: 0 0 1rem;
+}
+
+.projects ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1.5rem clamp(1.5rem, 3vw, 3rem);
+    max-width: 60rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.projects p {
+    margin: 0.25rem 0 0;
+    color: var(--quiet);
+}
+
+@media (min-width: 62rem) {
+    .horizon {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .result {
+        padding-top: 0;
+    }
+
+    .workbench {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    }
+
+    .code {
+        position: sticky;
+        top: 1.5rem;
+        align-self: start;
+    }
+}

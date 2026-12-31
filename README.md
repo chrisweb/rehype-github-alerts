@@ -6,6 +6,8 @@
 > [!IMPORTANT]  
 > Are you upgrading from v4? Then have a look at the [migrating from v4 to v5](#migrating-from-v4-to-v5) chapter
 
+Try it on the **[demo page](https://chrisweb.github.io/rehype-github-alerts/)**: write markdown and see the alerts, change the options and get the code for your project
+
 ## Introduction
 
 rehype plugin to create alerts (admonitions/callouts), mimicking the way alerts get rendered on github.com (based on this [GitHub community "Alerts" discussion](https://github.com/orgs/community/discussions/16925)), currently 5 types of alerts are supported:
@@ -73,6 +75,10 @@ The following blockquotes are now regular blockquotes, same as on GitHub (see ["
 * if you use the stylesheet of this package, then it only applies to icons inside of elements with a class name that contains `markdown-alert`, before it changed every `.octicon` on the page ([#32](https://github.com/chrisweb/rehype-github-alerts/issues/32))
 
 ## examples
+
+### Demo page
+
+On the [demo page](https://chrisweb.github.io/rehype-github-alerts/) you can write markdown and see the result, try the options, and copy the code for your settings (its source is in [examples/demo](./examples/demo))
 
 ### Rehype example
 

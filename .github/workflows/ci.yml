@@ -33,6 +33,9 @@ jobs:
       # the build is part of the repository, it has to match the source
       - name: Verify that dist is up to date
         run: git diff --exit-code -- dist
+      - name: Install the browser of the demo test
+        run: npx playwright install --with-deps chromium
+      - run: npm run test-demo
       - name: Run the example
         working-directory: examples/simple-rehype-example
         run: npm ci && npm start

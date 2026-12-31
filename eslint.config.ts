@@ -5,9 +5,10 @@ import stylisticPlugin from '@stylistic/eslint-plugin'
 
 export default defineConfig(
     globalIgnores([
+        '.demo-build/',
         'coverage/',
         'dist/',
-        'examples/',
+        'examples/simple-rehype-example/',
     ]),
     {
         name: 'custom/linter-options',
@@ -51,7 +52,7 @@ export default defineConfig(
     {
         // the tests are javascript files that run in node.js
         name: 'custom/tests',
-        files: ['test/**/*.js'],
+        files: ['test/**/*.js', 'scripts/**/*.js', 'examples/demo/**/*.js'],
         languageOptions: {
             globals: {
                 structuredClone: 'readonly',
@@ -62,6 +63,31 @@ export default defineConfig(
             'prefer-const': 'error',
             'no-var': 'error',
             'eqeqeq': 'error',
+        },
+    },
+    {
+        // the demo page runs in the browser, its test partly too
+        name: 'custom/demo',
+        files: ['examples/demo/**/*.js', 'test/demo/**/*.js'],
+        languageOptions: {
+            globals: {
+                document: 'readonly',
+                getComputedStyle: 'readonly',
+                getSelection: 'readonly',
+                matchMedia: 'readonly',
+                navigator: 'readonly',
+                setTimeout: 'readonly',
+                window: 'readonly',
+            },
+        },
+    },
+    {
+        name: 'custom/scripts',
+        files: ['scripts/**/*.js'],
+        languageOptions: {
+            globals: {
+                console: 'readonly',
+            },
         },
     },
     {
