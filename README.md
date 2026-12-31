@@ -5,7 +5,8 @@
 
 > [!IMPORTANT]  
 > **A beta of version 5 is available**, please help test it: `npm i rehype-github-alerts@beta --save-exact`  
-> Read the [release notes](https://github.com/chrisweb/rehype-github-alerts/releases/tag/5.0.0-beta.0) to see what changed and the [migration chapter](https://github.com/chrisweb/rehype-github-alerts/blob/beta/README.md#migrating-from-v4-to-v5) to find out if it affects your project.
+> Read the [release notes](https://github.com/chrisweb/rehype-github-alerts/releases/tag/5.0.0-beta.0) to see what changed and the [migration chapter](https://github.com/chrisweb/rehype-github-alerts/blob/beta/README.md#migrating-from-v4-to-v5) to find out if it affects your project.  
+> Or try it right away on the [demo page](https://chrisweb.github.io/rehype-github-alerts/), where you can write markdown and see the alerts.
 
 ## Introduction
 
