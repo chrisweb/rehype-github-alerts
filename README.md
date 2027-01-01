@@ -169,6 +169,7 @@ The following blockquotes are now regular blockquotes, same as on GitHub (see ["
 * blockquotes inside of `<div>` and `<details>` elements, if you use rehype-raw or if another rehype plugin (that runs before this one) adds the `<div>`, this does not affect JSX elements in MDX files ([#27](https://github.com/chrisweb/rehype-github-alerts/issues/27))
 * blockquotes with formatted text on the same line as the alert type, for example `> [!NOTE] **title**`, put the text on the next line instead ([#28](https://github.com/chrisweb/rehype-github-alerts/issues/28))
 * blockquotes with something before the alert type, for example a heading ([#29](https://github.com/chrisweb/rehype-github-alerts/issues/29))
+* blockquotes with an HTML comment after the alert type and text on the next line, for example `> [!NOTE] <!-- comment -->`, and alerts that only contain a comment ([#38](https://github.com/chrisweb/rehype-github-alerts/issues/38))
 
 ### octicons and stylesheet
 
