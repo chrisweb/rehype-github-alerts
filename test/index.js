@@ -29,10 +29,15 @@ await createGfmFixtures(new URL('html_fixtures/', import.meta.url))
 
 // test the module
 await test('should expose the public api', async function () {
-    assert.deepEqual(Object.keys(await import('rehype-github-alerts')).sort(), [
+    const api = await import('rehype-github-alerts')
+
+    assert.deepEqual(Object.keys(api).sort(), [
+        'default',
         'defaultBuild',
         'rehypeGithubAlerts',
     ])
+    // @next/mdx uses the default export when the plugin is given by its name
+    assert.equal(api.default, api.rehypeGithubAlerts)
 })
 
 // the fixtures run with and without rehype-raw, because rehype-raw merges

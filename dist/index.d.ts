@@ -12,3 +12,4 @@ export interface IOptions {
 }
 export declare const rehypeGithubAlerts: (options?: IOptions) => (tree: Root) => void;
 export declare const defaultBuild: DefaultBuildType;
+export default rehypeGithubAlerts;

@@ -298,3 +298,6 @@ const isIgnorable = (node: ElementContent) => {
 const isRawHtml = (node: { type: string, value?: unknown }, pattern: RegExp) => {
     return node.type === 'raw' && pattern.test(String(node.value))
 }
+
+// @next/mdx with Turbopack loads plugins by their name and uses their default export
+export default rehypeGithubAlerts

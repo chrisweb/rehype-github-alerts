@@ -62,7 +62,7 @@ The package is [ESM only](https://gist.github.com/sindresorhus/a39789f98801d908b
 
 ### with unified
 
-Add the plugin after [remark-rehype](https://github.com/remarkjs/remark-rehype), which turns the markdown into HTML:
+Add the plugin after [remark-rehype](https://github.com/remarkjs/remark-rehype), which turns the markdown into HTML (the plugin is also the default export, `import rehypeGithubAlerts from 'rehype-github-alerts'` works too):
 
 <!-- readme test: usage code -->
 ```js
@@ -107,24 +107,15 @@ const code = await compile(markdown, { rehypePlugins: [rehypeGithubAlerts] })
 
 ### with Next.js
 
-With [@next/mdx](https://nextjs.org/docs/app/guides/mdx) and Turbopack (the default since Next.js 16), the options of the MDX loader have to be serializable: you can not import the plugin in `next.config` and pass it to `rehypePlugins`, the build fails with "does not have serializable options". Put the plugin and its options in a module of their own instead:
+With [@next/mdx](https://nextjs.org/docs/app/guides/mdx) and Turbopack (the default since Next.js 16), the options of the MDX loader have to be serializable, use the name of the plugin (since version 5.0.0-beta.1):
 
 ```js
-// lib/mdx/rehype-github-alerts.mjs
-import { rehypeGithubAlerts } from 'rehype-github-alerts'
-
-export default [rehypeGithubAlerts, { supportLegacy: false }]
-```
-
-Then use the path of that module in `next.config.mjs`:
-
-```js
+// next.config.mjs
 import createMDX from '@next/mdx'
-import path from 'node:path'
 
 const withMDX = createMDX({
     options: {
-        rehypePlugins: [path.join(process.cwd(), 'lib', 'mdx', 'rehype-github-alerts.mjs')],
+        rehypePlugins: [['rehype-github-alerts', { supportLegacy: false }]],
     },
 })
 
@@ -133,7 +124,25 @@ export default withMDX({
 })
 ```
 
-This works with webpack (`next build --webpack`) too. I published a [Next.js MDX tutorial](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit) on my blog, it has a page about [using rehype-github-alerts with Next.js](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit/github-like-alerts-plugin)
+Options that contain a function, like a [build](#build), are not serializable. Put the plugin and its options in a module of their own:
+
+```js
+// lib/mdx/rehype-github-alerts.mjs
+import { rehypeGithubAlerts } from 'rehype-github-alerts'
+
+export default [rehypeGithubAlerts, { build: myBuild }]
+```
+
+and use the path of that module instead of the name of the plugin:
+
+```js
+import path from 'node:path'
+
+// in the options of createMDX
+rehypePlugins: [path.join(process.cwd(), 'lib', 'mdx', 'rehype-github-alerts.mjs')],
+```
+
+With webpack (`next build --webpack`) you can also import the plugin in `next.config` and pass it to `rehypePlugins`. I published a [Next.js MDX tutorial](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit) on my blog, it has a page about [using rehype-github-alerts with Next.js](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit/github-like-alerts-plugin)
 
 ### with react-markdown
 

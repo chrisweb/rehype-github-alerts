@@ -172,7 +172,9 @@ const isIgnorable = (node) => {
 const isRawHtml = (node, pattern) => {
   return node.type === "raw" && pattern.test(String(node.value));
 };
+var index_default = rehypeGithubAlerts;
 export {
+  index_default as default,
   defaultBuild,
   rehypeGithubAlerts
 };
