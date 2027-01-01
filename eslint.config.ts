@@ -6,6 +6,7 @@ import stylisticPlugin from '@stylistic/eslint-plugin'
 export default defineConfig(
     globalIgnores([
         '.demo-build/',
+        '.readme-test/',
         'coverage/',
         'dist/',
         'examples/simple-rehype-example/',

@@ -22,3 +22,6 @@ coverage/
 
 # the demo page together with the build of the plugin
 .demo-build/
+
+# the code of the readme examples, the tests run it
+.readme-test/

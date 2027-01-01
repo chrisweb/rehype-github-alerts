@@ -6,11 +6,11 @@
 > [!IMPORTANT]  
 > Are you upgrading from v4? Then have a look at the [migrating from v4 to v5](#migrating-from-v4-to-v5) chapter
 
+A [rehype](https://github.com/rehypejs/rehype) plugin that turns [GitHub alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts) (also called admonitions or callouts) in your markdown into the same alerts on your website. The goal is to render them exactly like GitHub does: the tests compare the output of this plugin with HTML that got rendered by GitHub.
+
 Try it on the **[demo page](https://chrisweb.github.io/rehype-github-alerts/)**: write markdown and see the alerts, change the options and get the code for your project
 
-## Introduction
-
-rehype plugin to create alerts (admonitions/callouts), mimicking the way alerts get rendered on github.com (based on this [GitHub community "Alerts" discussion](https://github.com/orgs/community/discussions/16925)), currently 5 types of alerts are supported:
+There are 5 types of alerts:
 
 > [!NOTE]  
 > Highlights information that users should take into account, even when skimming.
@@ -27,34 +27,126 @@ rehype plugin to create alerts (admonitions/callouts), mimicking the way alerts 
 > [!CAUTION]  
 > Negative potential consequences of an action.
 
-the markdown syntax for the 5 examples above is as follows:
+The markdown for the 5 alerts above:
 
 ```md
-> [!NOTE]  
+> [!NOTE]
 > Highlights information that users should take into account, even when skimming.
 
-> [!TIP]  
+> [!TIP]
 > Optional information to help a user be more successful.
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
 > Crucial information necessary for users to succeed.
 
-> [!WARNING]  
+> [!WARNING]
 > Critical content demanding immediate user attention due to potential risks.
 
-> [!CAUTION]  
+> [!CAUTION]
 > Negative potential consequences of an action.
 ```
 
-this is a zero configuration package as all [options](#options) have defaults, but you can use them if you wish to modify default behavior, like for example by default 5 alerts are defined (with a default icon for each), use `options.alerts` to replace them with your own setup, there is also a default build that will create an HTML output that mimics what GitHub does, but you can change the build to create whatever HTML suits your needs best, check out the ["options" chapter](#options) to learn more about customization
+There is nothing to configure, all [options](#options) have defaults: the 5 alerts with their icons, and HTML that is the same as the one of GitHub. You can change the alerts, the icons and the HTML, and the package has a [stylesheet](#styling) if you want the alerts to look like on GitHub.
 
 ## installation
-
-To install rehype-github-alerts:
 
 ```shell
 npm i rehype-github-alerts --save-exact
 ```
+
+Version 5 is a beta for now, install it with `npm i rehype-github-alerts@beta --save-exact`
+
+The package is [ESM only](https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c), like the other unified plugins. In CommonJS files you can use `require('rehype-github-alerts')` since Node.js 20.19 and 22.12 (see [loading ECMAScript modules using require()](https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require))
+
+## usage
+
+### with unified
+
+Add the plugin after [remark-rehype](https://github.com/remarkjs/remark-rehype), which turns the markdown into HTML:
+
+<!-- readme test: usage code -->
+```js
+import { unified } from 'unified'
+import remarkParse from 'remark-parse'
+import remarkGfm from 'remark-gfm'
+import remarkRehype from 'remark-rehype'
+import rehypeStringify from 'rehype-stringify'
+import { rehypeGithubAlerts } from 'rehype-github-alerts'
+
+const file = await unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkRehype)
+    .use(rehypeGithubAlerts)
+    .use(rehypeStringify)
+    .process('> [!TIP]\n> Alerts are blockquotes that start with an alert type.')
+
+const html = String(file)
+```
+
+The result (the `<svg>` is the icon):
+
+<!-- readme test: usage html -->
+```html
+<div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title"><svg class="octicon octicon-light-bulb mr-2" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="M8 1.5c-2.363 0-4 1.69-4 3.75 0 .984.424 1.625.984 2.304l.214.253c.223.264.47.556.673.848.284.411.537.896.621 1.49a.75.75 0 0 1-1.484.211c-.04-.282-.163-.547-.37-.847a8.456 8.456 0 0 0-.542-.68c-.084-.1-.173-.205-.268-.32C3.201 7.75 2.5 6.766 2.5 5.25 2.5 2.31 4.863 0 8 0s5.5 2.31 5.5 5.25c0 1.516-.701 2.5-1.328 3.259-.095.115-.184.22-.268.319-.207.245-.383.453-.541.681-.208.3-.33.565-.37.847a.751.751 0 0 1-1.485-.212c.084-.593.337-1.078.621-1.489.203-.292.45-.584.673-.848.075-.088.147-.173.213-.253.561-.679.985-1.32.985-2.304 0-2.06-1.637-3.75-4-3.75ZM5.75 12h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5ZM6 15.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5a.75.75 0 0 1-.75-.75Z"></path></svg>Tip</p><p>Alerts are blockquotes that start with an alert type.</p>
+</div>
+```
+
+If the markdown can contain HTML and you use [rehype-raw](https://github.com/rehypejs/rehype-raw), then add rehype-github-alerts after it. If the markdown comes from your users, remove dangerous HTML with [rehype-sanitize](https://github.com/rehypejs/rehype-sanitize) before this plugin, else the sanitizer removes the classes and icons of the alerts.
+
+### with MDX
+
+Add it to the `rehypePlugins` of [MDX](https://mdxjs.com/):
+
+```js
+import { compile } from '@mdx-js/mdx'
+import { rehypeGithubAlerts } from 'rehype-github-alerts'
+
+const code = await compile(markdown, { rehypePlugins: [rehypeGithubAlerts] })
+```
+
+### with Next.js
+
+With [@next/mdx](https://nextjs.org/docs/app/guides/mdx) and Turbopack (the default since Next.js 16), the options of the MDX loader have to be serializable: you can not import the plugin in `next.config` and pass it to `rehypePlugins`, the build fails with "does not have serializable options". Put the plugin and its options in a module of their own instead:
+
+```js
+// lib/mdx/rehype-github-alerts.mjs
+import { rehypeGithubAlerts } from 'rehype-github-alerts'
+
+export default [rehypeGithubAlerts, { supportLegacy: false }]
+```
+
+Then use the path of that module in `next.config.mjs`:
+
+```js
+import createMDX from '@next/mdx'
+import path from 'node:path'
+
+const withMDX = createMDX({
+    options: {
+        rehypePlugins: [path.join(process.cwd(), 'lib', 'mdx', 'rehype-github-alerts.mjs')],
+    },
+})
+
+export default withMDX({
+    pageExtensions: ['js', 'jsx', 'ts', 'tsx', 'md', 'mdx'],
+})
+```
+
+This works with webpack (`next build --webpack`) too. I published a [Next.js MDX tutorial](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit) on my blog, it has a page about [using rehype-github-alerts with Next.js](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit/github-like-alerts-plugin)
+
+### with react-markdown
+
+```jsx
+import Markdown from 'react-markdown'
+import { rehypeGithubAlerts } from 'rehype-github-alerts'
+
+<Markdown rehypePlugins={[rehypeGithubAlerts]}>{markdown}</Markdown>
+```
+
+### with Astro
+
+Astro has an example in its documentation: [markdown plugins](https://docs.astro.build/en/guides/markdown-content/#markdown-processor-plugins)
 
 ## migrating from v4 to v5
 
@@ -74,119 +166,94 @@ The following blockquotes are now regular blockquotes, same as on GitHub (see ["
 * `@primer/octicons` does not get installed by this package anymore, if you import it in your own code, then add it to the dependencies of your project ([#24](https://github.com/chrisweb/rehype-github-alerts/issues/24))
 * if you use the stylesheet of this package, then it only applies to icons inside of elements with a class name that contains `markdown-alert`, before it changed every `.octicon` on the page ([#32](https://github.com/chrisweb/rehype-github-alerts/issues/32))
 
-## examples
+## when does a blockquote become an alert
 
-### Demo page
+A blockquote becomes an alert, like on GitHub, when:
 
-On the [demo page](https://chrisweb.github.io/rehype-github-alerts/) you can write markdown and see the result, try the options, and copy the code for your settings (its source is in [examples/demo](./examples/demo))
+* the alert type (for example `[!NOTE]`) is the first thing in the blockquote and nothing else is on the same line (no text, no title)
+* there is some content after the alert type
+* the blockquote is NOT inside of a list, another blockquote, a `<div>` or a `<details>` element
 
-### Rehype example
+The alert type is not case sensitive, `[!note]` works too. You can see all the cases on the [demo page](https://chrisweb.github.io/rehype-github-alerts/), choose the example "What stays a blockquote".
 
-For a simple example have a look at the ["rehype example" README](./examples/simple-rehype-example/README.md) (the source code is located in `examples/simple-rehype-example/`)
+> [!TIP]  
+> Alerts inside of MDX components, like `<MyComponent>`, will work. If another rehype plugin wraps your content in `<div>` elements, then add that plugin after rehype-github-alerts.
 
-### Next.js tutorial
+### line breaks
 
-I published a Next.js [Next.js MDX tutorial](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit) on my blog, the tutorial has a page about [using the **rehype-github-alerts** plugin with **Next.js**](https://chris.lu/web_development/tutorials/next-js-static-first-mdx-starterkit/github-like-alerts-plugin)
+GitHub renders markdown files (like this README) and comments differently: in comments (issues, pull requests, discussions and releases) it turns every line break into a `<br>`, in files it does not. This plugin does what markdown does in files, if you want line breaks like in comments, then add the [remark-breaks](https://github.com/remarkjs/remark-breaks) plugin.
 
-### Customized plugin Demo
-
-You can now see a live demo of this plugin on my blog, especially in my web_development [chris.lu/web_development](https://chris.lu/web_development) section, the source code is in the [chris.lu repository](https://github.com/chrisweb/chris.lu), the configuration I use is in [lib/mdx/rehype-github-alerts.mjs](https://github.com/chrisweb/chris.lu/blob/main/lib/mdx/rehype-github-alerts.mjs) (it has a custom build) and the styling is in [app/global.css](https://github.com/chrisweb/chris.lu/blob/main/app/global.css)
-
-### How does GitHub render alerts
-
-I created [an issue on github](https://github.com/chrisweb/rehype-github-alerts/issues/1) to check how github is rendering alerts (will add more examples over time, based on feedback)
-
-## styling
-
-If you want to add styling / CSS similar to what GitHub uses, then you can get started by using the stylesheet that is included in the build of this package. The stylesheet is in [dist/styling/css/index.css](/dist/styling/css/index.css).
-
-You can either open the file and copy what you need and paste it into your own CSS file
-
-Or you could import the stylesheet in a Next.js layout file like this:
-
-```js
-import 'rehype-github-alerts/styling/css/index.css'
-```
-
-There is an example in the layout file of the [Next.js MDX starterkit](https://github.com/chrisweb/next-js-static-first-mdx-starterkit_tutorial_chris.lu/blob/97143cac2d36a857f23fd65da114db4f19cdf532/app/layout.tsx) repository
-
-Another option is to use the [webpack CSS loader](https://www.npmjs.com/package/css-loader) to include the css file into your builds
-
-### icons
-
-The default icons are the [GitHub Primer Octicons](https://primer.style/foundations/icons/), since v5 the 5 icons that are needed are part of this package, which means that the octicons package (about 1MB) does not end up in your bundle anymore
-
-If you prefer using other icons like the [twbs icons](https://icons.getbootstrap.com/), then have a look at the [v3 icons build](#v3-icons-build) chapter
-
-## options
-
-`options` (optional)
-
-all options have default values which for most use cases should be enough, meaning there is zero configuration to do, unless you want to customize something
-
-- `alerts` (`IAlert[]`)
-- `supportLegacy` (`boolean`, default: false)
-- `build` (`DefaultBuildType`)
-
-### build option
-
-the build option can be used to customize how alerts get rendered, this can be useful if you want to modify what css classes the elements have
-
-the build option accepts a function that has two parameters:
-
-alertOptions: this is an object of type **IAlert**, meaning it contains the options of the alert that got matched, like the keyword, icon and title
-originalChildren: an array of type **ElementContent** (from the hast types), containing the original children (body content of the alert)
-
-for example in your configuration file create a rehype-github-alerts **build** option like this:
-
-```mjs
-/**
- * @typedef {import('rehype-github-alerts').IOptions} IOptions
- * @typedef {import('rehype-github-alerts').DefaultBuildType} DefaultBuildType
- */
-
-/** @type { DefaultBuildType } */
-const myGithubAlertBuild = (alertOptions, originalChildren) => {
-    const alert = {
-        type: 'element',
-        tagName: 'div',
-        properties: {
-            className: [
-                `markdown-alert-${alertOptions.keyword.toLowerCase()}`,
-            ],
-        },
-        children: [
-            ...originalChildren
-        ],
-    }
-
-    return alert
-}
-
-/** @type { IOptions } */
-const rehypeGithubAlertsOptions = {
-    build: myGithubAlertBuild,
-}
-```
-
-then use the following markdown code (important: there are two spaces after `[!NOTE]  ` to create a hard line break, see the ["about soft line breaks" chapter](#about-soft-line-breaks-support) for a more detailed explanation):
+Without remark-breaks, end a line with two spaces (a [hard line break](https://spec.commonmark.org/0.31.2/#hard-line-breaks)) to continue on the next line:
 
 ```md
-> [!NOTE]  
-> I'm a note (created using a custom build)  
+> [!TIP]
+> first line  
+> second line
 ```
 
-will yield the following HTML output:
-
 ```html
-<div class="markdown-alert-note">
-    I'm a note (created using a custom build)
+<div class="markdown-alert markdown-alert-tip">
+    <p class="markdown-alert-title">(...)</p>
+    <p>first line<br>
+    second line</p>
 </div>
 ```
 
-#### v3 icons build
+To create two paragraphs (with or without remark-breaks), add an empty line:
 
-If you migrate from a previous version to v4 and want to keep the [twbs icons](https://icons.getbootstrap.com/), then you need to update your build (in the plugin options) like this:
+```md
+> [!TIP]
+> first paragraph
+>
+> second paragraph
+```
+
+```html
+<div class="markdown-alert markdown-alert-tip">
+    <p class="markdown-alert-title">(...)</p>
+    <p>first paragraph</p>
+    <p>second paragraph</p>
+</div>
+```
+
+## options
+
+All options are optional:
+
+| option | type | default | |
+| --- | --- | --- | --- |
+| `alerts` | `IAlert[]` | the 5 alerts of GitHub | the alert types and their title and icon |
+| `build` | `DefaultBuildType` | `defaultBuild` | creates the HTML of an alert |
+| `supportLegacy` | `boolean` | `false` | also supports the [legacy syntax](#legacy-syntax) |
+
+### alerts
+
+Each alert has 3 properties:
+
+* `keyword`: the alert type in the markdown, `NOTE` for `[!NOTE]` (not case sensitive)
+* `title`: the text in the title of the alert
+* `icon`: the icon in the title, an SVG as a string or as a [hast](https://github.com/syntax-tree/hast) element
+
+The alerts of the options replace the 5 default alerts: to add a type of your own, add the 5 types of GitHub too. You can also change the titles, for example to translate them:
+
+```js
+const options = {
+    alerts: [
+        { keyword: 'NOTE', icon: '<svg ...>', title: 'Hinweis' },
+        // ...
+        { keyword: 'QUESTION', icon: '<svg ...>', title: 'Question' },
+    ],
+}
+```
+
+The default icons are the [GitHub Primer Octicons](https://primer.style/foundations/icons/), since v5 the 5 icons that are needed are part of this package.
+
+#### other icons
+
+You are not limited to the octicons, you could use the [lucide icons](https://lucide.dev/packages), the [Material Symbols icons](https://fonts.google.com/icons) or the [Font Awesome Free icons](https://github.com/FortAwesome/Font-Awesome). These are the icons of version 3, from the [Bootstrap icons](https://icons.getbootstrap.com/), if you want to keep them:
+
+<details>
+<summary>alerts option with the Bootstrap icons</summary>
 
 ```js
 alerts: [
@@ -223,118 +290,102 @@ alerts: [
 ],
 ```
 
-> [!TIP]  
-> you are not limited to using the [twbs icons](https://icons.getbootstrap.com/), if you prefer you could use the [lucide icons](https://lucide.dev/packages) or the [Material Symbols icons (google font)](https://fonts.google.com/icons) or the [Font Awesome Free icons](https://github.com/FortAwesome/Font-Awesome)
+</details>
 
+### build
 
-## when does a blockquote become an alert
+The build is a function that creates the HTML of an alert, as a [hast](https://github.com/syntax-tree/hast) element. It gets two arguments:
 
-The goal of this plugin is to do the same as GitHub, our tests compare the output of the plugin with HTML that got rendered by GitHub. A blockquote becomes an alert when:
+* `alertOptions`: the alert (`IAlert`) that matched, with its keyword, title and icon
+* `originalChildren`: the content of the alert (`ElementContent[]`), without the alert type
 
-* the alert type (for example `[!NOTE]`) is the first thing in the blockquote and nothing else is on the same line (no text, no title)
-* there is some content after the alert type
-* the blockquote is NOT inside of a list, another blockquote, a `<div>` or a `<details>` element
+For example, to use other elements and class names:
 
-> [!TIP]  
-> Alerts inside of MDX components, like `<MyComponent>`, will work. If another rehype plugin wraps your content in `<div>` elements, then add that plugin after rehype-github-alerts.
-
-## about "soft line breaks" support
-
-> [!IMPORTANT]  
-> GitHub turns soft line breaks into hard line breaks by default, this plugin does NOT  
-
-**option 1:** If you are using rehype-github-alerts, then **you need to add two spaces at the end of each line** if you want to have a line break (same as you would do for markdown outside of an alert), which is the [markdown syntax for a hard linebreak](https://daringfireball.net/projects/markdown/syntax#p), like so:
-
-```md
-> [!NOTE]  
-> you MUST add 2 spaces (to all 3 lines of this example, including the first one) to create line breaks  
-> if you don't want to manually add two spaces after each line, then you need to install the [remark-breaks](https://github.com/remarkjs/remark-breaks) plugin  
+<!-- readme test: build code -->
+```js
+const build = (alertOptions, originalChildren) => {
+    return {
+        type: 'element',
+        tagName: 'aside',
+        properties: {
+            className: ['callout', `callout-${alertOptions.keyword.toLowerCase()}`],
+        },
+        children: [
+            {
+                type: 'element',
+                tagName: 'p',
+                properties: { className: ['callout-title'] },
+                children: [{ type: 'text', value: alertOptions.title }],
+            },
+            ...originalChildren,
+        ],
+    }
+}
 ```
 
-**option 2:** If you do NOT want to have to add two spaces manually after each line, then I recommend you install the plugin called [remark-breaks](https://github.com/remarkjs/remark-breaks), **remark-breaks** will mimic the behavior you experience on GitHub, by automatically turning a soft line break (when you hit `Enter` at the end of a line) into hard line breaks  
+With `.use(rehypeGithubAlerts, { build })`, this markdown:
 
-As noted in the readme of the [remark-breaks](https://github.com/remarkjs/remark-breaks) package README, the purpose of the **remark-breaks** is to:
-
-> remark-breaks turns enters into `<br>`s
-> GitHub does this in a few places (comments, issues, PRs, and releases)
-
-## paragraphs separation
-
-If in your markdown, you add two spaces at the end of a line, like this:
-
+<!-- readme test: build markdown -->
 ```md
-> [!TIP]  
-> first paragraph  
-> second paragraph  
+> [!NOTE]
+> A note with a custom build.
 ```
 
-Then the resulting HTML will only have **one paragraph**, in which both parts of your text are separated by a `<br>` element:
+becomes:
 
+<!-- readme test: build html -->
 ```html
-<div class="markdown-alert markdown-alert-tip">
-    <p class="markdown-alert-title">(...)</p>
-    <p>first paragraph<br>
-    second paragraph</p>
-</div>
+<aside class="callout callout-note"><p class="callout-title">Note</p><p>A note with a custom build.</p>
+</aside>
 ```
 
-To create **two separate paragraphs** (no matter if you are using remark-breaks or not) you need to add an empty line into your markdown (same as you would do outside of a blockquote), like so:
+The package also exports the `defaultBuild`, which creates the HTML of GitHub. A build that returns `null` keeps the blockquote.
+
+### legacy syntax
+
+Before the alert types, GitHub had a syntax with a bold keyword. GitHub removed it on 14 November 2023, this plugin still supports it if you set `supportLegacy` to `true`:
 
 ```md
-> [!TIP]  
-> first paragraph  
->
-> second paragraph  
+> **Note**
+> I'm a note :wave:
+
+> **Warning**
+> I'm a warning
 ```
 
-Which will result in the following HTML:
+## styling
 
-```html
-<div class="markdown-alert markdown-alert-tip">
-    <p class="markdown-alert-title">(...)</p>
-    <p>first paragraph</p>
-    <p>second paragraph</p>
-</div>
+The package has a stylesheet, to make the alerts look like on GitHub. Import it where your project imports CSS, for example in a layout of Next.js:
+
+```js
+import 'rehype-github-alerts/styling/css/index.css'
 ```
 
-## tests
+Or copy what you need from [dist/styling/css/index.css](./dist/styling/css/index.css) into your own CSS. The colors have a light and a dark version (with `prefers-color-scheme`), and you can change them with CSS variables:
 
-For our tests we use the [test-runner that is built in node.js](https://nodejs.org/api/test.html)
+| variable | used for |
+| --- | --- |
+| `--rehype-github-alerts-note-color`, `-tip-color`, `-important-color`, `-warning-color`, `-caution-color` | the border and the title of each type |
+| `--rehype-github-alerts-default-color` | the border of alerts of your own types |
+| `--rehype-github-alerts-default-space` | the spacing (`1rem`) |
+| `--rehype-github-alerts-default-fontFamily`, `-default-fontWeight` | the font, and the weight of the title |
 
-All tests are located in the `/test` directory
+For example, for a page that has its own dark theme:
 
-### run tests
-
-To run the tests use the following command:
-
-```shell
-npm run test
+```css
+:root[data-theme="dark"] {
+    --rehype-github-alerts-note-color: rgb(68, 147, 248);
+}
 ```
-
-> [!NOTE]  
-> this will build the plugin, check the types and then run the tests with the coverage (which has to be 100%)  
-
-### github token to create new test fixtures
-
-To create new fixtures, we use a the [create-gfm-fixtures](https://github.com/wooorm/create-gfm-fixtures) package, to be able to use this package locally you will need a **personal GitHub access token**, because the tool will create gists on GitHub, insert the markdown from the test into the gist file, then the tool will read the converted HTML from GitHub and finally create a fixture HTML file. The fixture HTML file can then be used to compare the fixture HTML with the HTML output that gets created by this plugin. If the HTML from GitHub and the HTML produced by this plugin match then the test will pass, else it will fail.
-
-To create a new token visit the GitHub ["New fine-grained personal access token"](https://github.com/settings/personal-access-tokens/new) page. There you need to create a new token, then under **Permissions** you need to set the **Gists** permission to read/write, then click on **Generate token** to create your new token.  
-
-When you have your token, make a copy of the `.env.example` and rename it to `.env`, then insert your token and save it
-
-To add a new fixture, create a markdown file in `test/fixtures` (or `test/html_fixtures` if it contains HTML) and run the tests, the HTML file will get created for you. If the name ends with `.comment.md` then GitHub will render it like a comment, meaning soft line breaks become hard line breaks.
-
-> [!TIP]  
->  if you new to GitHub tokens, then you may want to check out the [GitHub documentation "Creating a fine-grained personal access token"](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
 
 ## types
 
-If you use typescript and intend to edit the options, for example to create custom alerts, then you may want to use the types provided by this library:
+The package has TypeScript types, for the options:
 
 ```ts
 import { rehypeGithubAlerts, type IOptions } from 'rehype-github-alerts'
 
-const myOptions: IOptions = {
+const options: IOptions = {
     alerts: [
         {
             keyword: 'MY_ALERT',
@@ -345,132 +396,55 @@ const myOptions: IOptions = {
 }
 ```
 
-If your configuration file is written in javascript, then you can use the types likes this:
-
-on top of your file add this jsdoc **typedef** at the beginning of the file:
+In a JavaScript file, use JSDoc:
 
 ```js
-/**
- * @typedef {import('rehype-github-alerts').IOptions} IOptions
- */
-```
-
-and then in your code use the rehype-github-alerts type by placing a jsdoc @type tag over the options, like so:
-
-```js
-/** @type { IOptions } */
-const rehypeGithubAlertsOptions = {
+/** @type {import('rehype-github-alerts').IOptions} */
+const options = {
     supportLegacy: false,
 }
 ```
 
-<details>
-    <summary>here is a full example of a next.js next.config.mjs configuration file</summary>
+The other types are `IAlert` (an alert) and `DefaultBuildType` (the build).
 
-```mjs
-/**
- * @typedef {import('rehype-github-alerts').IOptions} IOptions
- */
+## examples
 
-import WithMDX from '@next/mdx'
-import remarkBreaks from 'remark-breaks'
-import remarkGfm from 'remark-gfm'
-import { rehypeGithubAlerts }  from 'rehype-github-alerts'
+* the [demo page](https://chrisweb.github.io/rehype-github-alerts/), its source is in [examples/demo](./examples/demo)
+* a [rehype example](./examples/simple-rehype-example/README.md), in `examples/simple-rehype-example`
+* my blog [chris.lu](https://chris.lu/web_development) uses the plugin with a custom build, the configuration is in [lib/mdx/rehype-github-alerts.mjs](https://github.com/chrisweb/chris.lu/blob/main/lib/mdx/rehype-github-alerts.mjs) and the styling in [app/global.css](https://github.com/chrisweb/chris.lu/blob/main/app/global.css)
 
-const nextConfig = (/*phase*/) => {
+## development
 
-    // https://github.com/remarkjs/remark-gfm
-    // If you use remark-gfm, you'll need to use next.config.mjs
-    // as the package is ESM only
-    const remarkGfmOptions = {
-        singleTilde: false,
-    }
+The tests use the [test runner of Node.js](https://nodejs.org/api/test.html), they are in the `/test` directory:
 
-    // https://github.com/chrisweb/rehype-github-alerts
-    /** @type { IOptions } */
-    const rehypeGithubAlertsOptions = {
-        supportLegacy: false,
-    }
+* `npm test`: builds the plugin, checks the types and runs the tests with the coverage (which has to be 100%)
+* `npm run test-demo`: builds the demo page and tests it in Chromium (the first time, install it with `npx playwright install chromium`)
+* `npm run lint`: ESLint, warnings fail it too
 
-    const withMDX = WithMDX({
-        extension: /\.mdx?$/,
-        options: {
-            remarkPlugins: [remarkBreaks, [remarkGfm, remarkGfmOptions]],
-            rehypePlugins: [[rehypeGithubAlerts, rehypeGithubAlertsOptions]],
-        },
-    })
+### test fixtures
 
-    /** @type {import('next').NextConfig} */
-    const nextConfig = {
-        experimental: {
-            // experimental use rust compiler for MDX
-            // as of now (07.10.2023) there is no support for rehype plugins
-            // this is why it is currently disabled
-            mdxRs: false,
-        },
-        // configure pageExtensions to include md and mdx
-        pageExtensions: ['ts', 'tsx', 'js', 'jsx', 'md', 'mdx'],
-    }
+Most tests are fixtures: a markdown file and the HTML that GitHub renders for it. To add one, create a markdown file in `test/fixtures` (or `test/html_fixtures` if it contains HTML) and run the tests, [create-gfm-fixtures](https://github.com/wooorm/create-gfm-fixtures) creates the HTML file. If the name ends with `.comment.md`, then GitHub renders it like a comment (every line break becomes a `<br>`).
 
-    return withMDX(nextConfig)
+For this you need a **personal GitHub access token**, because the tool creates a gist with your markdown, reads the HTML of it and then deletes it:
 
-}
+1. create a token on the ["New fine-grained personal access token"](https://github.com/settings/personal-access-tokens/new) page, with the **Gists** permission set to read/write (see [creating a fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token))
+2. copy `.env.example` to `.env` and put your token in it
 
-export default nextConfig
-```
+## bug reports, ideas and contributing
 
-The Next.js configuration example above assumes that you have installed the packages [@next/mdx](https://www.npmjs.com/package/@next/mdx), [@mdx-js/loader](https://www.npmjs.com/package/@mdx-js/loader), [remark-breaks](https://www.npmjs.com/package/remark-breaks), [remark-gfm](https://www.npmjs.com/package/remark-gfm) and [rehype-github-alerts](https://www.npmjs.com/package/rehype-github-alerts)
+If you find a bug, please open an issue on the [issues page](https://github.com/chrisweb/rehype-github-alerts/issues), with the markdown (or MDX) and the code you used, if possible. I or a contributor will have a look at it.
 
-</details>
+If you have an idea, use the ["Feature Request"](https://github.com/chrisweb/rehype-github-alerts/issues/new/choose) template, and for feedback there is the [rehype discussion about this plugin](https://github.com/orgs/rehypejs/discussions/157).
 
-## legacy syntax
+Pull requests are welcome 😉, to get started check out the [CONTRIBUTING.md](CONTRIBUTING.md) guide.
 
-as of 14 November 2023 GitHub has removed support for legacy syntax, the legacy syntax is supported by this plugin but as of now turned off by default
+## related packages
 
-legacy markdown (mdx) syntax:
+* [remark-gfm](https://github.com/remarkjs/remark-gfm) adds the rest of [GitHub Flavored Markdown](https://github.github.com/gfm/): autolinks, footnotes, strikethrough, tables and task lists
+* [remark-breaks](https://github.com/remarkjs/remark-breaks) turns every line break into a `<br>`, like GitHub does in comments
 
-```md
-> **Note**  
-> I'm a note :wave:  
+### alternatives
 
-> **Important**  
-> I'm important  
-
-> **Warning**  
-> I'm a warning  
-```
-
-you can turn **ON** legacy support via the options like so:
-
-```js
-const myRehypeGithubAlertsOptions = {
-    supportLegacy: true,
-}
-```
-
-## bug reports / issues
-
-if you find a bug, please open an issue in the [rehype-github-alerts issues page on github](https://github.com/chrisweb/rehype-github-alerts/issues), try to describe the bug you encountered as best as you can and if possible add some examples of the markdown / mdx content or code that you used when you found the bug, I or a contributor will try to look into it asap
-
-## feedback / ideas
-
-If you have an idea to improve this project please use the ["NEW Feature Request"](https://github.com/chrisweb/rehype-github-alerts/issues/new/choose) issue template or if you have any feedback about this package you may want to post it in the [rehype discussion about this plugin](https://github.com/orgs/rehypejs/discussions/157)
-
-## contributing
-
-PRs are always welcome 😉
-
-To get started, please check out the [CONTRIBUTING.md](CONTRIBUTING.md) guide of this project
-
-## alternatives
-
-* One alternative to this package if you want to have github like alerts but do it with a **remark plugin** instead of a **rehype plugin** is [remark-github-beta-blockquote-admonitions](https://www.npmjs.com/package/remark-github-beta-blockquote-admonitions)  
-* Another alternative is to use the [rehype-github-alert](https://www.npmjs.com/package/rehype-github-alert) (the name is similar to this plugin but minus the "s"), it is the official package from the [rehype-github](https://github.com/rehypejs/rehype-github) repository  
-* A different approach is being used in [rehype-callouts](https://github.com/lin-stephanie/rehype-callouts), which is NOT about mimicking GitHub (even though the blockquote usage is similar) but the package has nice features like nestable callouts and also custom callout titles  
-
-## additional packages
-
-if you use this package, there are other packages you might want to install too, for example:
-
-- [remark-gfm](https://github.com/remarkjs/remark-gfm), adds support for [GitHub Flavored Markdown (GFM)](https://github.github.com/gfm/) (autolink literals, footnotes, strikethrough, tables, task lists)
-- [remark-breaks](https://github.com/remarkjs/remark-breaks), turns soft line endings (enters) into hard breaks (`<br>`s). GitHub does this in a few places (comments, issues, PRs, and releases)
+* [remark-github-beta-blockquote-admonitions](https://www.npmjs.com/package/remark-github-beta-blockquote-admonitions) does the same with a **remark** plugin (instead of a rehype plugin)
+* [rehype-github-alert](https://www.npmjs.com/package/rehype-github-alert) (without the "s") is the official package of the [rehype-github](https://github.com/rehypejs/rehype-github) repository
+* [rehype-callouts](https://github.com/lin-stephanie/rehype-callouts) is NOT about doing the same as GitHub (even though it uses blockquotes too), it has nice features like nested callouts and custom titles

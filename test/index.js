@@ -435,6 +435,36 @@ await test('should only style elements inside of alerts', async function () {
     assert.ok(selectors.some(selector => /^:where\(\[class\*="?markdown-alert"?\]\) \.octicon$/.test(selector)))
 })
 
+// the examples of the readme get run, so that the documented output stays true,
+// a comment before a code block marks it: <!-- readme test: usage code -->
+const readmeBlocks = async () => {
+    const readme = (await fs.readFile(new URL('../README.md', import.meta.url), 'utf8')).replaceAll('\r\n', '\n')
+    return Object.fromEntries([...readme.matchAll(/<!-- readme test: ([\w ]+) -->\n```\w+\n([\s\S]*?)\n```/g)].map(match => [match[1], match[2]]))
+}
+
+// the code runs in a file inside of the repository, where the packages can be found
+const runReadmeCode = async (name, code) => {
+    const file = new URL(`../.readme-test/${name}.js`, import.meta.url)
+    await fs.mkdir(new URL('./', file), { recursive: true })
+    await fs.writeFile(file, code)
+    return import(`${file.href}?${String(Date.now())}`)
+}
+
+await test('should create the HTML that the usage example of the readme shows', async function () {
+    const blocks = await readmeBlocks()
+    const { html } = await runReadmeCode('usage', `${blocks['usage code']}\nexport { html }\n`)
+
+    assert.equal(html, blocks['usage html'])
+})
+
+await test('should create the HTML that the build example of the readme shows', async function () {
+    const blocks = await readmeBlocks()
+    const { build } = await runReadmeCode('build', `${blocks['build code']}\nexport { build }\n`)
+    const actual = String(await createProcessor({ build }).process(blocks['build markdown']))
+
+    assert.equal(actual, blocks['build html'])
+})
+
 function h(tagName, children = []) {
     return { type: 'element', tagName, properties: {}, children }
 }
