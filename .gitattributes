@@ -1,0 +1,3 @@
+# the build writes LF line endings, keep them in the working copy on windows too,
+# else git shows the files of dist as changed after every build
+dist/** text eol=lf
